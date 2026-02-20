@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "author": "Tu Nombre",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": -72.1, "left": -168.2, "attrs": {} },
+    { "type": "wokwi-resistor", "id": "r1", "top": 32.75, "left": -259.2, "attrs": { "value": "1000" } },
+    { "type": "wokwi-led", "id": "led1", "top": -3.6, "left": -293.8, "attrs": { "color": "yellow", "label": "Bomba Riego" } },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -174.1, "left": -153.8, "attrs": { "label": "Temp (ºC)" } },
+    { "type": "wokwi-potentiometer", "id": "pot2", "top": -174.1, "left": 10, "attrs": { "label": "Humedad (%)" } },
+    { "type": "wokwi-servo", "id": "servo1", "top": 80, "left": 10, "attrs": { "label": "Ventana" } }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "esp:D12", "r1:2", "red", [ "h-29.71", "v-3.27" ] ],
+    [ "led1:A", "r1:1", "red", [ "v0" ] ],
+    [ "led1:C", "esp:GND.2", "black", [ "v0", "h-38", "v48" ] ],
+    
+    [ "esp:3V3", "pot1:VCC", "red", [ "v0", "h18.9", "v-172.8", "h-57.6" ] ],
+    [ "pot1:GND", "esp:GND.2", "black", [ "v19.2", "h-67.2", "v163.3" ] ],
+    [ "esp:D34", "pot1:SIG", "green", [ "h-9.6", "v-57.8", "h57.6" ] ],
+
+    [ "esp:3V3", "pot2:VCC", "red", [ "v0", "h18.9", "v-172.8", "h80" ] ],
+    [ "pot2:GND", "esp:GND.2", "black", [ "v19.2", "h-67.2", "v163.3" ] ],
+    [ "esp:D35", "pot2:SIG", "blue", [ "h-9.6", "v-57.8", "h80" ] ],
+
+    [ "servo1:GND", "esp:GND.1", "black", [ "h-20", "v-50" ] ],
+    [ "servo1:V+", "esp:5V", "red", [ "h-40", "v-70" ] ],
+    [ "servo1:PWM", "esp:D13", "orange", [ "h-60", "v-90" ] ]
+  ],
+  "dependencies": {}
+}

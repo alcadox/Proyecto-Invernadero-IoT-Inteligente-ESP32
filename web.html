@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Invernadero Inteligente - Panel IoT</title>
+
+        <style>
+            body {
+                font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+                background: #e8f5e9; 
+                margin: 0;
+                padding: 20px;
+                text-align: center;
+            }
+
+            h1 {
+                color: #2e7d32;
+                margin-bottom: 20px;
+            }
+
+            .grid {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 20px;
+            }
+
+            .card {
+                background: #fff;
+                padding: 15px;
+                border-radius: 10px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+                width: 500px;
+                max-width: 100%;
+            }
+
+            .card h3 {
+                margin-top: 0;
+                font-size: 18px;
+                color: #333;
+            }
+
+            iframe {
+                width: 450px;
+                height: 260px;
+                max-width: 100%;
+                border: 1px solid #cccccc;
+                border-radius: 8px;
+            }
+
+            .buttons {
+                margin-top: 10px;
+            }
+
+            button {
+                padding: 12px 20px;
+                margin: 5px;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+                font-size: 14px;
+                font-weight: bold;
+                transition: 0.3s;
+            }
+
+            button:hover {
+                opacity: 0.8;
+            }
+
+            .on {
+                background: #28a745;
+                color: white;
+            }
+            .off {
+                background: #dc3545;
+                color: white;
+            }
+            .open {
+                background: #17a2b8;
+                color: white;
+            }
+            .close {
+                background: #6c757d;
+                color: white;
+            }
+
+            .status {
+                margin-top: 10px;
+                font-size: 13px;
+                color: #666;
+            }
+        </style>
+    </head>
+
+    <body>
+        <h1>PANEL INVERNADERO INTELIGENTE</h1>
+
+        <div class="grid">
+            <div class="card">
+                <h3>TEMPERATURA (ºC)</h3>
+                <iframe
+                    src="https://thingspeak.com/channels/3271229/charts/1?bgcolor=%23ffffff&color=%23d62020&dynamic=true&results=60&type=line&update=15"
+                ></iframe>
+            </div>
+
+            <div class="card">
+                <h3>HUMEDAD (%)</h3>
+                <iframe
+                    src="https://thingspeak.com/channels/3271229/charts/3?bgcolor=%23ffffff&color=%230000ff&dynamic=true&results=60&type=line&update=15"
+                ></iframe>
+            </div>
+
+            <div class="card">
+                <h3>Control Bomba de Riego (LED)</h3>
+                <p style="font-size: 12px; color: #888">
+                    Controla el campo 1 del canal de comandos
+                </p>
+                <div class="buttons">
+                    <button class="on" onclick="enviarCmd(1, 1)">
+                        Encender Riego
+                    </button>
+                    <button class="off" onclick="enviarCmd(1, 0)">
+                        Apagar Riego
+                    </button>
+                </div>
+                <div id="statusBomba" class="status">Estado: ---</div>
+            </div>
+
+            <div class="card">
+                <h3>Control Ventana (Servo)</h3>
+                <p style="font-size: 12px; color: #888">
+                    Controla el campo 2 del canal de comandos
+                </p>
+                <div class="buttons">
+                    <button class="open" onclick="enviarCmd(2, 90)">
+                        Abrir Ventana (90º)
+                    </button>
+                    <button class="close" onclick="enviarCmd(2, 0)">
+                        Cerrar Ventana (0º)
+                    </button>
+                </div>
+                <div id="statusVentana" class="status">Estado: ---</div>
+            </div>
+        </div>
+
+        <script>
+            const CMD_WRITE_API_KEY = "BG3FS34QK39LK4L0"
+            let puedeEnviar = true
+
+            async function enviarCmd(campo, valor) {
+                if (!puedeEnviar) {
+                    alert(
+                        "¡Espera! ThingSpeak necesita 15 segundos entre comandos."
+                    )
+                    return
+                }
+
+                const statusLabel =
+                    campo === 1
+                        ? document.getElementById("statusBomba")
+                        : document.getElementById("statusVentana")
+                statusLabel.textContent = "⏳ Enviando..."
+                puedeEnviar = false
+
+                // Bloqueamos los botones visualmente
+                const botones = document.querySelectorAll("button")
+                botones.forEach(b => (b.style.opacity = "0.3"))
+
+                try {
+                    // usamos fetch con modo 'no-cors' para evitar errores de seguridad del navegador (me ha dado un dolor de cabeza el problemon este...)
+                    const url = `https://api.thingspeak.com/update?api_key=${CMD_WRITE_API_KEY}&field${campo}=${valor}`
+
+                    await fetch(url, { mode: "no-cors" })
+
+                    statusLabel.textContent =
+                        "Enviado. Esperando enfriamiento..."
+                    console.log("Comando enviado al campo " + campo)
+                } catch (error) {
+                    statusLabel.textContent = "Error en el envío."
+                }
+
+                // timer de 15 segundos para poder volver a pulsar
+                let segundosRestantes = 15
+                const interval = setInterval(() => {
+                    segundosRestantes--
+                    statusLabel.textContent = `OK. Listo en ${segundosRestantes}s...`
+
+                    if (segundosRestantes <= 0) {
+                        clearInterval(interval)
+                        puedeEnviar = true
+                        statusLabel.textContent = "Listo para nuevo comando"
+                        botones.forEach(b => (b.style.opacity = "1"))
+                    }
+                }, 1000)
+            }
+        </script>
+    </body>
+</html>
